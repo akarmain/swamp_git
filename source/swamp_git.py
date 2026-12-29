@@ -62,20 +62,21 @@ DEFAULTS = {
     "OPENAI_MODEL": "deepseek-chat",
 }
 
+AI_SYSTEM_PROMPT = (
+    "Ты пишешь короткие заметки для Swamp Git, дневника экспериментов с ИИ. "
+    "Пиши по-русски, с любопытством и сухим юмором разработчика. "
+    "Верни одну строку до 200 символов без заголовка, кавычек, Markdown и пояснений. "
+    "Один эмодзи допустим, если подходит к шутке."
+)
+
 AI_PROMPT = (
-    "Ты — генератор коротких git-commit messages для проекта QR-IN "
-    "(сервис генерации динамических QR + аналитика).\n\n"
-    "Правила:\n"
-    "- русский язык (если не указано другое)\n"
-    "- длина ≤200 символов\n"
-    "- 1 сообщение, без скобок, без объяснений задачи\n"
-    "- стиль: лёгкий, оптимистичный, ироничный ИЛИ полностью серьёзный\n"
-    "- обязательно 1–2 уместных эмодзи в конце\n"
-    "- тематика — работа разработчика в QR-IN: frontend/backend/devops/архитектура/инфраструктура/ML/боты/UTM/аналитика\n"
-    "- коммит выглядит как личная маленькая заметка дня разработчика\n"
-    "- желательно использовать названия технологий, тесты, API, базы, QR форматы\n"
-    "- каждый коммит связан с QR-IN (фича/фикс/инфра/тест/идея)\n\n"
-    "Режим: выдай 1 короткий commit message (только текст)."
+    "Придумай одну запись из будней ИИ-лаборатории. "
+    "Выбери один конкретный сюжет: упрямый агент, поиск по документам, "
+    "галлюцинация модели, тест промпта, выбор локальной модели, "
+    "экономия токенов или разбор ошибки инструмента. "
+    "Добавь наблюдение, неожиданный поворот или маленький эксперимент. "
+    "Без канцелярита, хештегов и выдуманных заявлений о выполненной работе. "
+    "Если фактов о работе нет, сформулируй запись как вопрос, идею или план эксперимента."
 )
 
 # --- Настройки ---
@@ -317,14 +318,13 @@ def build_ai_client(settings: Settings):
 
 def generate_ai_commit_text(settings: Settings, context: Optional[str] = None) -> str:
     client = build_ai_client(settings)
-    sys = "Ты — лаконичный генератор commit messages."
     user = AI_PROMPT
     if context:
         user += f"\nКонтекст: {context}\n"
 
     chat = client.chat.completions.create(
         model=settings.openai_model,
-        messages=[{"role": "system", "content": sys}, {"role": "user", "content": user}],
+        messages=[{"role": "system", "content": AI_SYSTEM_PROMPT}, {"role": "user", "content": user}],
         temperature=0.9,
     )
     text = chat.choices[0].message.content.strip()
@@ -417,7 +417,7 @@ def fill_missing_days(settings: Settings, missing_dates: List[str]) -> None:
 
     for d in missing_dates:
         when = tz.localize(dt.datetime.strptime(d, "%Y-%m-%d").replace(hour=12, minute=0, second=0, microsecond=0))
-        text_commit = generate_ai_commit_text(settings, context=f"день {d} для QR-IN")
+        text_commit = generate_ai_commit_text(settings, context=f"Дата записи: {d}")
         file_path = update_activity_file(settings.repo_path, settings.timezone, text_commit, when=when)
         logger.info(f"Дата {d} → файл обновлён: {file_path}")
 
